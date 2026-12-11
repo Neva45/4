@@ -4,7 +4,7 @@ services:
   # База данных из 2-й лабораторной
   postgres:
     image: postgres:16-alpine
-    container_name: platform-postgres
+    container_name: platform-postgres-lab4
     environment:
       POSTGRES_DB: platform
       POSTGRES_USER: platform
@@ -18,7 +18,7 @@ services:
   
   prometheus:
     image: prom/prometheus:latest
-    container_name: prometheus
+    container_name: prometheus-lab4
     ports:
       - "9090:9090"
     volumes:
@@ -32,7 +32,7 @@ services:
 
   alertmanager:
     image: prom/alertmanager:latest
-    container_name: alertmanager
+    container_name: alertmanager-lab4
     ports:
       - "9093:9093"
     networks:
@@ -44,7 +44,7 @@ services:
     build:
       context: ../2            # Контекст — вся папка 2
       dockerfile: edu_plat/Dockerfile # Путь к Dockerfile внутри папки 2
-    container_name: platform-app
+    container_name: platform-app-lab4
     ports:
       - "8080:8080"
     environment:
@@ -60,7 +60,7 @@ services:
   catalog:
     build:
       context: ./catalog
-    container_name: catalog-app
+    container_name: catalog-app-lab4
     ports:
       - "8081:8081"
     stop_grace_period: 30s  
@@ -71,7 +71,7 @@ services:
   enrollment:
     build:
       context: ./enrollment
-    container_name: enrollment-app
+    container_name: enrollment-app-lab4
     ports:
       - "8082:8082"
     stop_grace_period: 30s  
@@ -85,7 +85,7 @@ services:
 
   zipkin:
     image: openzipkin/zipkin:latest
-    container_name: zipkin
+    container_name: zipkin-lab4
     ports:
       - "9411:9411"
     networks:
