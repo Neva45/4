@@ -16,6 +16,21 @@ services:
     networks:
       - platform-network
   
+  # База данных для Enrollment (Лаба 4)
+  postgres-enrollment:
+    image: postgres:15-alpine
+    container_name: postgres-enrollment
+    environment:
+      POSTGRES_DB: enrollment_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432" # Порт 5433, чтобы не конфликтовать с базой из 2-й лабы
+    volumes:
+      - postgres_enrollment_data:/var/lib/postgresql/data
+    networks:
+      - platform-network
+
   prometheus:
     image: prom/prometheus:latest
     container_name: prometheus-lab4
@@ -37,7 +52,6 @@ services:
       - "9093:9093"
     networks:
       - platform-network
-
 
   # Платформа из 2-й лабораторной
   platform:
@@ -76,10 +90,17 @@ services:
       - "8082:8082"
     stop_grace_period: 30s  
     environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
       # Обращаемся к catalog по имени сервиса!
       CATALOG_BASE_URL: http://catalog:8081
+      # Настройки для подключения к базе данных (Spring Boot переопределит application.yml)
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-enrollment:5432/enrollment_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
     depends_on:
       - catalog
+      - postgres-enrollment
+      - rabbitmq  
     networks:
       - platform-network
 
@@ -90,10 +111,23 @@ services:
       - "9411:9411"
     networks:
       - platform-network
+  
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: rabbitmq-lab4
+    ports:
+      - "5672:5672"   # Порт для подключения приложений
+      - "15672:15672" # Порт для веб-интерфейса (Management UI)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    networks:
+      - platform-network    
 
 # Описание именованного тома для БД
 volumes:
   pgdata:
+  postgres_enrollment_data:
 
 # Описание внутренней сети
 networks:

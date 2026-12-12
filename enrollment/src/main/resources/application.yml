@@ -7,6 +7,24 @@ spring:
     name: enrollment
   lifecycle:
     timeout-per-shutdown-phase: 20s
+  datasource:
+    url: jdbc:postgresql://postgres-enrollment:5432/enrollment_db
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+  rabbitmq:
+    host: localhost 
+    port: 5672
+    username: guest
+    password: guest        
 
 catalog:
   base-url: http://localhost:8081
@@ -32,3 +50,39 @@ logging:
   pattern:
     correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
   include-application-name: false
+  level:
+    io.github.resilience4j.circuitbreaker: DEBUG
+    io.github.resilience4j.bulkhead: DEBUG
+
+resilience4j.retry:
+  instances:
+    catalogRetry:
+      max-attempts: 3
+      wait-duration: 200ms
+      enable-exponential-backoff: true
+      exponential-backoff-multiplier: 2
+      retry-exceptions:
+        - java.net.ConnectException
+        - java.net.SocketTimeoutException
+        - org.springframework.web.client.HttpServerErrorException$ServiceUnavailable
+      ignore-exceptions:
+        - org.springframework.web.client.HttpClientErrorException$BadRequest
+        - org.springframework.web.client.HttpClientErrorException$Unauthorized
+        - org.springframework.web.client.HttpClientErrorException$Forbidden
+        - org.springframework.web.client.HttpClientErrorException$NotFound
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      catalogCircuitBreaker:
+        sliding-window-size: 4                # Анализируем последние 4 запроса
+        minimum-number-of-calls: 4            # Минимум 4 вызова для расчета процента ошибок
+        failure-rate-threshold: 50            # Если 50% и более с ошибкой -> OPEN
+        wait-duration-in-open-state: 5s       # Сколько ждать в OPEN перед HALF_OPEN
+        permitted-number-of-calls-in-half-open-state: 2 # Сколько запросов пропустить в HALF_OPEN
+        register-health-indicator: true
+  bulkhead:
+    instances:
+      catalogBulkhead:
+        max-concurrent-calls: 2               # Не более 2 одновременных запросов к catalog
+        max-wait-duration: 10ms               # Если лимит превышен, ждем 10мс и отбрасываем        
