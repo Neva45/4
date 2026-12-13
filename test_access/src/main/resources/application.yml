@@ -1,0 +1,25 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: test-access
+  datasource:
+    url: jdbc:postgresql://postgres-test-access:5432/test_access_db
+    username: postgres
+    password: postgres
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        default-requeue-rejected: false # Не возвращать сообщение в очередь при ошибке
+        retry:
+          enabled: true
+          max-attempts: 3               # Не более 3 попыток
+          initial-interval: 500ms

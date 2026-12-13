@@ -31,6 +31,20 @@ services:
     networks:
       - platform-network
 
+  postgres-test-access:
+    image: postgres:15-alpine
+    container_name: postgres-test_access
+    environment:
+      POSTGRES_DB: test_access_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5434:5432"
+    volumes:
+      - test_access_data:/var/lib/postgresql/data
+    networks:
+      - platform-network  
+
   prometheus:
     image: prom/prometheus:latest
     container_name: prometheus-lab4
@@ -104,6 +118,25 @@ services:
     networks:
       - platform-network
 
+  enrollment-2:
+    build:
+      context: ./enrollment
+    container_name: enrollment-app-2-lab4
+    ports:
+      - "8084:8082" # Порт 8084 на хосте
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      CATALOG_BASE_URL: http://catalog:8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-enrollment:5432/enrollment_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    depends_on:
+      - catalog
+      - postgres-enrollment
+      - rabbitmq
+    networks:
+      - platform-network
+
   zipkin:
     image: openzipkin/zipkin:latest
     container_name: zipkin-lab4
@@ -124,10 +157,28 @@ services:
     networks:
       - platform-network    
 
+  test_access:
+    build:
+      context: ./test_access
+    container_name: test_access-app-lab4
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-test-access:5432/test_access_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      - postgres-test-access
+      - rabbitmq
+    networks:
+      - platform-network    
+
 # Описание именованного тома для БД
 volumes:
   pgdata:
   postgres_enrollment_data:
+  test_access_data:
 
 # Описание внутренней сети
 networks:
